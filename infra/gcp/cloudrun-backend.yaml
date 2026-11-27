@@ -1,0 +1,105 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: interviewx-backend
+  labels:
+    cloud.googleapis.com/location: us-central1
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "20"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/startup-cpu-boost: "true"
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      containers:
+        - image: us-central1-docker.pkg.dev/PROJECT_ID/interviewx/backend:latest
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+          ports:
+            - containerPort: 5000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "5000"
+            - name: HOST
+              value: "0.0.0.0"
+            - name: CORS_ORIGIN
+              value: "https://interviewx.ai,https://app.interviewx.ai"
+            - name: FRONTEND_URL
+              value: "https://app.interviewx.ai"
+            # Injected securely from Google Secret Manager
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-mongodb-uri
+                  key: latest
+            - name: COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-cookie-secret
+                  key: latest
+            - name: INTERNAL_SERVICE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-internal-secret
+                  key: latest
+            - name: GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-google-client-id
+                  key: latest
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-google-client-secret
+                  key: latest
+            - name: LIVEKIT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-livekit-url
+                  key: latest
+            - name: LIVEKIT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-livekit-api-key
+                  key: latest
+            - name: LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-livekit-api-secret
+                  key: latest
+            - name: AUTH0_DOMAIN
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-auth0-domain
+                  key: latest
+            - name: AUTH0_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-auth0-client-id
+                  key: latest
+            - name: AUTH0_AUDIENCE
+              value: "https://api.interviewx.ai"
+          startupProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 5000
+            periodSeconds: 15
+            timeoutSeconds: 3
+

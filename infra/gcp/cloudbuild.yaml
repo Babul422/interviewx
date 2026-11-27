@@ -1,0 +1,56 @@
+steps:
+  # 1. Build and push Backend Image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/backend:$COMMIT_SHA'
+      - '-t'
+      - '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/backend:latest'
+      - './backend'
+    id: 'build-backend'
+
+  # 2. Build and push Frontend Image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/frontend:$COMMIT_SHA'
+      - '-t'
+      - '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/frontend:latest'
+      - './frontend'
+    id: 'build-frontend'
+
+  # 3. Build and push LiveKit Voice Agent Worker Image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/agent:$COMMIT_SHA'
+      - '-t'
+      - '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/agent:latest'
+      - './agent'
+    id: 'build-agent'
+
+  # 4. Push Backend Images to Google Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '--all-tags', '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/backend']
+    id: 'push-backend'
+
+  # 5. Push Frontend Images to Google Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '--all-tags', '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/frontend']
+    id: 'push-frontend'
+
+  # 6. Push Agent Worker Images to Google Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '--all-tags', '$_AR_REGION-docker.pkg.dev/$PROJECT_ID/interviewx/agent']
+    id: 'push-agent'
+
+substitutions:
+  _AR_REGION: 'us-central1'
+
+options:
+  machineType: 'E2_HIGHCPU_8'
+  logging: CLOUD_LOGGING_ONLY
+

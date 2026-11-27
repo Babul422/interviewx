@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: interviewx-voice-agent
+  namespace: default
+  labels:
+    app: interviewx-voice-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: interviewx-voice-agent
+  template:
+    metadata:
+      labels:
+        app: interviewx-voice-agent
+    spec:
+      containers:
+        - name: voice-agent
+          image: us-central1-docker.pkg.dev/PROJECT_ID/interviewx/agent:latest
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "1536Mi"
+            limits:
+              cpu: "2000m"
+              memory: "3072Mi"
+          env:
+            - name: ENVIRONMENT
+              value: "production"
+            - name: AGENT_NAME
+              value: "interview-agent"
+            - name: STT_PROVIDER
+              value: "deepgram"
+            - name: LLM_PROVIDER
+              value: "anthropic"
+            - name: TTS_PROVIDER
+              value: "cartesia"
+            - name: VAD_PROVIDER
+              value: "silero"
+            - name: BACKEND_INTERNAL_URL
+              value: "https://api.interviewx.ai/api/v1/internal"
+            # LiveKit SFU credentials
+            - name: LIVEKIT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-livekit-url
+                  key: latest
+            - name: LIVEKIT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-livekit-api-key
+                  key: latest
+            - name: LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-livekit-api-secret
+                  key: latest
+            - name: INTERNAL_SERVICE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-internal-secret
+                  key: latest
+            # AI Provider API Keys
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-anthropic-api-key
+                  key: latest
+            - name: DEEPGRAM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-deepgram-api-key
+                  key: latest
+            - name: CARTESIA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-cartesia-api-key
+                  key: latest
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: interviewx-gemini-api-key
+                  key: latest
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: interviewx-voice-agent-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: interviewx-voice-agent
+  minReplicas: 2
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+

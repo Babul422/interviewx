@@ -1,0 +1,27 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: interviewx-frontend
+  labels:
+    cloud.googleapis.com/location: us-central1
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "15"
+        run.googleapis.com/cpu-throttling: "true"
+    spec:
+      containerConcurrency: 250
+      timeoutSeconds: 60
+      containers:
+        - image: us-central1-docker.pkg.dev/PROJECT_ID/interviewx/frontend:latest
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+          ports:
+            - containerPort: 80
+
